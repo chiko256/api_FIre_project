@@ -199,29 +199,9 @@ class PostCreationManager {
     }
 
     evaluatePatterns(patterns) {
-        // 簡単な評価システム
-        const scores = {
-            pattern1: Math.floor(Math.random() * 15) + 75, // 75-90点
-            pattern2: Math.floor(Math.random() * 15) + 75, // 75-90点
-            pattern3: Math.floor(Math.random() * 15) + 75  // 75-90点
-        };
-        
-        // 最高スコアのパターンを選択
-        const bestPatternKey = Object.keys(scores).reduce((a, b) => 
-            scores[a] > scores[b] ? a : b
-        );
-        
-        const patternNames = {
-            pattern1: 'パターン1（共感・現実認識型）',
-            pattern2: 'パターン2（具体例・メンタル重視型）',
-            pattern3: 'パターン3（成長・希望型）'
-        };
-        
-        return {
-            content: patterns[bestPatternKey],
-            name: patternNames[bestPatternKey],
-            score: scores[bestPatternKey]
-        };
+        // 高度な評価システムを使用
+        const { evaluatePatterns } = require('./save_results.js');
+        return evaluatePatterns(patterns);
     }
 
     async showCompletionSummary() {

@@ -2,11 +2,19 @@ const { google } = require('googleapis');
 const fs = require('fs');
 const path = require('path');
 
-// 設定
-const SPREADSHEET_ID = '1v25Hr8w310DC11MdEyxrxvi373OgRrmWJwGploJWWLM';
-const INPUT_SHEET_NAME = '投稿管理_3パターン';
-const OUTPUT_SHEET_NAME = 'リライト結果_3パターン';
-const SERVICE_ACCOUNT_FILE = '/Users/saeki/Downloads/x-auto-poster-466609-d2a40365318b.json';
+// 設定ファイル読み込み
+let config;
+try {
+    config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+} catch (error) {
+    console.error('❌ config.jsonが見つかりません。まず「node setup.js」を実行してください。');
+    process.exit(1);
+}
+
+const SPREADSHEET_ID = config.spreadsheetId;
+const INPUT_SHEET_NAME = config.inputSheetName;
+const OUTPUT_SHEET_NAME = config.outputSheetName;
+const SERVICE_ACCOUNT_FILE = config.serviceAccountFile;
 
 // 色付きコンソール出力用
 const colors = {
@@ -115,32 +123,164 @@ async function outputResults(originalPost, patterns, bestPattern) {
     }
 }
 
-// パターン評価（簡易版）
+// パターン評価（高度版）
 function evaluatePatterns(patterns) {
-    // 簡単な評価システム
-    const scores = {
-        pattern1: Math.floor(Math.random() * 15) + 75, // 75-90点
-        pattern2: Math.floor(Math.random() * 15) + 75, // 75-90点
-        pattern3: Math.floor(Math.random() * 15) + 75  // 75-90点
-    };
-    
-    // 最高スコアのパターンを選択
-    const bestPatternKey = Object.keys(scores).reduce((a, b) => 
-        scores[a] > scores[b] ? a : b
-    );
-    
     const patternNames = {
         pattern1: 'パターン1（共感・現実認識型）',
         pattern2: 'パターン2（具体例・メンタル重視型）',
         pattern3: 'パターン3（成長・希望型）'
     };
     
+    const scores = {};
+    
+    // 各パターンを詳細評価
+    Object.keys(patterns).forEach(key => {
+        if (key !== 'readerVersion') {
+            scores[key] = evaluatePattern(patterns[key], key);
+        }
+    });
+    
+    // 最高スコアのパターンを選択
+    const bestPatternKey = Object.keys(scores).reduce((a, b) => 
+        scores[a].total > scores[b].total ? a : b
+    );
+    
     return {
         content: patterns[bestPatternKey],
         name: patternNames[bestPatternKey],
-        score: scores[bestPatternKey]
+        score: scores[bestPatternKey].total,
+        details: scores[bestPatternKey].breakdown
     };
 }
+
+// 個別パターン評価関数
+function evaluatePattern(text, patternType) {
+    const breakdown = {};
+    let total = 0;
+    
+    // 1. 独り言感・内省度（30点満点） - 最重要
+    breakdown.独り言感 = evaluateMonologue(text);
+    total += breakdown.独り言感;
+    
+    // 2. 時系列・成長ストーリー（25点満点） 
+    breakdown.成長ストーリー = evaluateGrowthStory(text);
+    total += breakdown.成長ストーリー;
+    
+    // 3. 具体的体験談（20点満点）
+    breakdown.体験談具体性 = evaluateConcreteExperience(text);
+    total += breakdown.体験談具体性;
+    
+    // 4. 温かい結び・親しみやすさ（15点満点）
+    breakdown.親しみやすさ = evaluateWarmth(text);
+    total += breakdown.親しみやすさ;
+    
+    // 5. あぴらしさ（10点満点） - 基本要件として軽く
+    breakdown.あぴらしさ = evaluateApiBasic(text);
+    total += breakdown.あぴらしさ;
+    
+    return {
+        total: total,
+        breakdown: breakdown
+    };
+}
+
+// 1. 独り言感・内省度評価（30点満点） - 最重要
+function evaluateMonologue(text) {
+    let score = 0;
+    
+    // 独り言特有の語尾・表現（高配点）
+    if (text.includes('なんだよなあ') || text.includes('だよなあ')) score += 10;
+    if (text.includes('かもってこと') || text.includes('かもしれない')) score += 8;
+    if (text.includes('って思う') || text.includes('って考えてた')) score += 6;
+    if (text.includes('のかな') || text.includes('だろうな')) score += 5;
+    
+    // 内省的な表現
+    if (text.includes('気づいたのは') || text.includes('分かったのは')) score += 8;
+    if (text.includes('思えるようになった') || text.includes('感じるように')) score += 6;
+    if (text.includes('ふと思った') || text.includes('しみじみ')) score += 4;
+    
+    // 心の声・本音感
+    if (text.includes('内心') || text.includes('本当は') || text.includes('実は')) score += 5;
+    if (text.includes('正直') || text.includes('心で') || text.includes('頭で')) score += 3;
+    
+    return Math.min(score, 30);
+}
+
+// 2. 時系列・成長ストーリー評価（25点満点）
+function evaluateGrowthStory(text) {
+    let score = 0;
+    
+    // 時系列表現（高配点）
+    if (text.includes('年目の時') || text.includes('歳の時')) score += 10;
+    if (text.includes('前なら') && text.includes('今は')) score += 10;
+    if (text.includes('昔は') && text.includes('今')) score += 8;
+    if (text.includes('その時') || text.includes('あの時')) score += 6;
+    
+    // 変化・成長の表現
+    if (text.includes('気づいた') || text.includes('分かった')) score += 5;
+    if (text.includes('変わった') || text.includes('なった')) score += 4;
+    if (text.includes('できるようになった')) score += 3;
+    
+    // 具体的な期間
+    if (text.match(/\d+年前|\d+ヶ月前|\d+週間前/)) score += 3;
+    
+    return Math.min(score, 25);
+}
+
+// 3. 具体的体験談評価（20点満点）
+function evaluateConcreteExperience(text) {
+    let score = 0;
+    
+    // 失敗・困難体験（高配点）
+    if (text.includes('胃炎') || text.includes('倒れ') || text.includes('病気')) score += 8;
+    if (text.includes('泣いてた') || text.includes('限界') || text.includes('メンタル')) score += 6;
+    if (text.includes('失敗') || text.includes('うまくいかなかった')) score += 5;
+    
+    // 具体的な場面・数字
+    if (text.match(/\d+時間|\d+回|\d+万円/)) score += 4;
+    if (text.includes('上司') || text.includes('同僚') || text.includes('会社')) score += 3;
+    if (text.includes('朝') || text.includes('夜') || text.includes('電車')) score += 2;
+    
+    // リアルな詳細
+    if (text.includes('エクセル') || text.includes('資料') || text.includes('会議')) score += 2;
+    if (text.includes('満員電車') || text.includes('残業') || text.includes('有給')) score += 1;
+    
+    return Math.min(score, 20);
+}
+
+// 4. 温かい結び・親しみやすさ評価（15点満点）
+function evaluateWarmth(text) {
+    let score = 0;
+    
+    // 温かい結びの表現（高配点）
+    if (text.includes('もんだよね') || text.includes('ものだよね')) score += 8;
+    if (text.includes('と思う') || text.includes('だと思う')) score += 6;
+    if (text.includes('だよね') || text.includes('じゃない')) score += 5;
+    
+    // 共感・仲間意識
+    if (text.includes('みんなも') || text.includes('同じような人')) score += 4;
+    if (text.includes('きっと') || text.includes('案外')) score += 3;
+    
+    // 優しい表現
+    if (text.includes('大丈夫') || text.includes('なんとかなる')) score += 2;
+    if (text.includes('無理しなくて') || text.includes('休んで')) score += 2;
+    
+    return Math.min(score, 15);
+}
+
+// 5. あぴらしさ基本評価（10点満点） - 基本要件のみ
+function evaluateApiBasic(text) {
+    let score = 0;
+    
+    // 基本設定
+    if (text.includes('副業') || text.includes('セミリタイア')) score += 4;
+    if (text.includes('29歳') || text.includes('会社員') || text.includes('OL')) score += 3;
+    if (text.includes('私') && text.includes('仕事')) score += 2;
+    if (text.includes('会社') || text.includes('上司')) score += 1;
+    
+    return Math.min(score, 10);
+}
+
 
 // メイン処理
 async function saveResults() {
@@ -237,5 +377,6 @@ if (require.main === module) {
 module.exports = {
     saveResults,
     outputResults,
-    updateStatus
+    updateStatus,
+    evaluatePatterns
 };

@@ -5,11 +5,19 @@ const readline = require('readline');
 // 自動生成機能は無効化 - Claude Codeが手動で作成
 // const { generatePatterns, evaluatePatterns } = require('./dynamic_pattern_generator');
 
-// 設定
-const SPREADSHEET_ID = '1v25Hr8w310DC11MdEyxrxvi373OgRrmWJwGploJWWLM';
-const INPUT_SHEET_NAME = '投稿管理_3パターン';
-const OUTPUT_SHEET_NAME = 'リライト結果_3パターン';
-const SERVICE_ACCOUNT_FILE = '/Users/saeki/Downloads/x-auto-poster-466609-d2a40365318b.json';
+// 設定ファイル読み込み
+let config;
+try {
+    config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+} catch (error) {
+    console.error('❌ config.jsonが見つかりません。まず「node setup.js」を実行してください。');
+    process.exit(1);
+}
+
+const SPREADSHEET_ID = config.spreadsheetId;
+const INPUT_SHEET_NAME = config.inputSheetName;
+const OUTPUT_SHEET_NAME = config.outputSheetName;
+const SERVICE_ACCOUNT_FILE = config.serviceAccountFile;
 
 // 色付きコンソール出力用
 const colors = {
