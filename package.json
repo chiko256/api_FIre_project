@@ -1,0 +1,36 @@
+{
+  "name": "genkai-ol-system",
+  "version": "1.0.0",
+  "description": "限界OL脱社畜システム - X投稿自動生成・管理システム",
+  "main": "generate_genkai_ol_posts.js",
+  "scripts": {
+    "generate": "node generate_genkai_ol_posts.js",
+    "add-today": "node auto_add_genkai_ol_posts.js today",
+    "add-batch": "node auto_add_genkai_ol_posts.js batch",
+    "add-all": "node auto_add_genkai_ol_posts.js all",
+    "export-csv": "node auto_add_genkai_ol_posts.js csv",
+    "rewrite": "node auto_rewrite_system.js",
+    "rewrite-init": "node auto_rewrite_system.js --init",
+    "rewrite-auto": "node auto_rewrite_system.js --auto",
+    "test": "node generate_genkai_ol_posts.js"
+  },
+  "keywords": [
+    "限界OL",
+    "脱社畜",
+    "X",
+    "Twitter",
+    "自動投稿",
+    "節約",
+    "副業"
+  ],
+  "author": "限界OL",
+  "license": "MIT",
+  "dependencies": {
+    "googleapis": "^128.0.0",
+    "csv-parse": "^5.5.2"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

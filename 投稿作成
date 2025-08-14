@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# 投稿作成ショートカット（新システム対応）
+# Claude Codeで「投稿作成」と入力すると、このファイルが実行されます
+
+echo "🚀 投稿作成バッチシステムを起動します"
+cd "/Users/saeki/Downloads/img/X_Fire_api_project/claude_templates/限界OL_脱社畜システム"
+
+# 新しいバッチ投稿作成システムを実行
+node batch_post_creation.js
